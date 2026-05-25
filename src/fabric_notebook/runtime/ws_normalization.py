@@ -109,11 +109,12 @@ def normalize_ws_message_date_value(value: JsonValue) -> str | None:
 
 
 def normalize_upstream_ws_message(payload_text: str) -> str:
-    """Promotes header `msg_id` and `msg_type` onto the top-level payload when missing.
+    """Normalizes upstream Fabric websocket messages for Jupyter clients.
 
     Fabric's websocket messages do not always include the top-level fields that
     `jupyter_client` expects, even when the same values are present in the
-    header.
+    header. Some messages also carry a null or missing `parent_header`, while
+    `nbclient` assumes that field is always a JSON object.
     """
     message = _parse_ws_message(payload_text)
     if message is None:
@@ -134,6 +135,9 @@ def normalize_upstream_ws_message(payload_text: str) -> str:
         if isinstance(header_msg_type, str) and header_msg_type:
             payload["msg_type"] = header_msg_type
             changed = True
+    if message.parent_header is None:
+        payload["parent_header"] = {}
+        changed = True
 
     if not changed:
         return payload_text
